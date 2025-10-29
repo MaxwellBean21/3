@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NEON TAP | Automations + Tiered Resources</title>
+  <meta name="description" content="Sci‑fi clicker with auto‑clicking upgrades and tiered resources that unlock new UIs and themes based on your per‑second output.">
+  <meta name="theme-color" content="#08f7fe" />
+  <style>
+    :root{
+      /* base theme (Tier 0: Energy) */
+      --bg:#06080f;
+      --panel:#0b0f1d;
+      --text:#e8f1ff;
+      --muted:#8aa4c8;
+      --accent:#08f7fe;
+      --accent2:#f72585;
+      --ring: 0 0 20px rgba(8,247,254,.25), inset 0 0 30px rgba(8,247,254,.08);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text); font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 10% -10%, rgba(8,247,254,.08), transparent 60%),
+                  radial-gradient(900px 700px at 110% 20%, rgba(247,37,133,.06), transparent 60%),
+                  var(--bg);
+      min-height:100dvh; display:grid; grid-template-rows:auto 1fr auto;
+      overflow-x:hidden;
+      transition: background .6s ease;
+    }
+    /* tiny starfield */
+    body::before, body::after{
+      content:""; position:fixed; inset:-10% -10% auto auto; pointer-events:none; z-index:0;
+      background: radial-gradient(1px 1px at 10% 20%, #fff8 40%, transparent 45%),
+                  radial-gradient(1px 1px at 40% 80%, #fff6 40%, transparent 45%),
+                  radial-gradient(1px 1px at 70% 30%, #fff6 40%, transparent 45%),
+                  radial-gradient(1px 1px at 90% 60%, #fff5 40%, transparent 45%);
+      width:130%; height:130%; opacity:.3; transform:translateZ(0);
+      animation: drift 60s linear infinite; filter: blur(.2px);
+    }
+    body::after{ animation-duration: 90s; opacity:.25; }
+    @keyframes drift{to{transform:translate(-5%, -5%)}}
+
+    header{position:sticky; top:0; z-index:5; backdrop-filter: blur(8px);
+      background: linear-gradient(180deg, #06080fcc, #06080f00); border-bottom:1px solid #1b2140;}
+    .wrap{max-width:980px; margin:0 auto; padding:16px clamp(12px, 3vw, 22px)}
+
+    .brand{display:flex; align-items:center; gap:12px;}
+    .logo{width:36px; height:36px; border-radius:10px; background:
+      conic-gradient(from 0deg, var(--accent), var(--accent2), var(--accent)); box-shadow:0 0 24px rgba(8,247,254,.35);}
+    .brand .title{font-weight:800; letter-spacing:.3px}
+    .muted{color:var(--muted)}
+
+    main{z-index:1}
+
+    .grid{display:grid; gap:16px; grid-template-columns: 1.2fr .8fr}
+    @media (max-width: 880px){ .grid{ grid-template-columns:1fr } }
+
+    .panel{
+      background: linear-gradient(180deg, #0a1024, #090f20); border:1px solid #1b2a4d; border-radius:var(--radius);
+      box-shadow: var(--ring); padding:clamp(14px, 3vw, 22px);
+    }
+
+    .stats{display:grid; gap:10px; grid-template-columns: repeat(4, 1fr); margin: 12px 0 18px;}
+    .stat{background:#0a122a; border:1px solid #1b2a4d; border-radius:14px; padding:10px 12px}
+    .k{display:block; font-weight:900; font-size:clamp(22px, 3.6vw, 30px)}
+    .l{color:var(--muted); font-weight:600; font-size:.9rem}
+
+    .big{
+      display:grid; place-items:center; width:100%; height:clamp(180px, 40vw, 320px);
+      background: radial-gradient(450px 260px at 50% 6%, rgba(8,247,254,.16), transparent 60%), #0b122b;
+      border:1px solid #224; border-radius:24px; box-shadow: inset 0 0 40px rgba(8,247,254,.10), 0 10px 30px #0008;
+      font-weight:900; font-size:clamp(26px, 5vw, 40px); letter-spacing:1px; cursor:pointer; user-select:none; touch-action:manipulation;
+      transition: transform .06s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .big:active{ transform: translateY(1px) scale(.995); box-shadow: inset 0 0 60px rgba(8,247,254,.14), 0 6px 18px #0006; }
+
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .btn{appearance:none; border:1px solid #293a6b; background:#0c1433; color:var(--text);
+      padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer}
+    .btn:hover{background:#101a42}
+
+    .upgrades{display:grid; gap:10px}
+    .upgrade{display:grid; grid-template-columns: 1fr auto; align-items:center; gap:10px; background:#0a122a; border:1px solid #1b2a4d; border-radius:12px; padding:10px 12px}
+
+    footer{border-top:1px solid #1b2140}
+    a{color:var(--accent); text-decoration:none}
+
+    /* tiny click pulse */
+    .pulse{position:absolute; width:10px; height:10px; border-radius:50%;
+      background:radial-gradient(circle, var(--accent), rgba(8,247,254,0)); pointer-events:none; animation:pulse .6s ease-out forwards}
+    @keyframes pulse{from{transform:scale(.2); opacity:.9} to{transform:scale(12); opacity:0}}
+
+    /* resource tier strip */
+    .tiers{display:flex; gap:8px; flex-wrap:wrap}
+    .tier{padding:6px 10px; border-radius:999px; border:1px solid #1b2a4d; background:#0a122a; font-weight:700}
+    .tier.locked{opacity:.5; filter:saturate(.6)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <div class="title">NEON TAP</div>
+        <div class="muted" id="subtitle" style="font-size:.95rem">Generate <strong>Energy</strong>. Unlock tiers via per‑second output.</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="panel">
+        <h2 style="margin:0 0 8px" id="coreTitle">Quantum Core</h2>
+        <p class="muted" style="margin-top:0">Tap to channel <span id="resName">Energy</span>. Autosaves locally. Hit higher <em>per‑second</em> to unlock new matter tiers and themes.</p>
+
+        <div class="stats" role="group" aria-label="Stats">
+          <div class="stat"><span class="k" id="score">0</span><span class="l" id="scoreLabel">Energy</span></div>
+          <div class="stat"><span class="k" id="rps">0</span><span class="l">Per second</span></div>
+          <div class="stat"><span class="k" id="best">0</span><span class="l">Best</span></div>
+          <div class="stat"><span class="k" id="taps">0</span><span class="l">Taps</span></div>
+        </div>
+
+        <button id="tap" class="big" aria-label="Tap to generate">TAP</button>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="save">Save</button>
+          <button class="btn" id="load">Load</button>
+          <button class="btn" id="reset" title="Hard reset (clears your save)">Reset</button>
+          <a class="btn" href="#about">About</a>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <h3 style="margin-top:0">Automations</h3>
+        <p class="muted">Buy bots that auto‑tap. Costs scale per tier.</p>
+        <div id="upgrades" class="upgrades"></div>
+      </aside>
+    </div>
+
+    <section class="panel" style="margin-top:16px">
+      <h3 style="margin:0 0 6px">Resource Tiers</h3>
+      <p class="muted" style="margin:0 0 8px">Increase your <em>per‑second</em> to unlock new matter types. Each tier reskins the UI.</p>
+      <div class="tiers" id="tiers"></div>
+    </section>
+
+    <section id="about" class="panel" style="margin-top:16px">
+      <h3 style="margin:0 0 6px">About</h3>
+      <p class="muted">Automation + tier system. Tiers unlock when your **RPS** (resources per second) meets the threshold. New tiers change colors, labels, button vibe, and available automations.</p>
+      <ul class="muted">
+        <li>Autosave/load + hard reset</li>
+        <li>Compact code, no external libs</li>
+        <li>Easy to extend: add tiers or new bots below</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap muted">© <span id="year"></span> Your Studio • v0.2.0</div>
+  </footer>
+
+  <script>
+    // -------------------- Config --------------------
+    const SKEY = 'neon-tap-automations-v1';
+
+    // Each tier defines theme + unlock condition (rps >= unlockRPS)
+    const TIERS = [
+      {
+        id: 'energy', name: 'Energy', unlockRPS: 0,
+        theme: { accent:'#08f7fe', accent2:'#f72585', bg:'#06080f', panel:'#0b0f1d' },
+        clickYield: 1,
+        upgrades: [
+          { id:'drone', name:'Nano Drone', desc:'+0.5 /s', baseCost: 25, cpsGain: 0.5 },
+          { id:'coil', name:'Reactor Coil', desc:'+2 /s', baseCost: 120, cpsGain: 2 },
+        ],
+      },
+      {
+        id: 'plasma', name: 'Plasma', unlockRPS: 5,
+        theme: { accent:'#ffb703', accent2:'#fb5607', bg:'#0c0904', panel:'#120e07' },
+        clickYield: 2,
+        upgrades: [
+          { id:'vent', name:'Plasma Vent', desc:'+5 /s', baseCost: 600, cpsGain: 5 },
+          { id:'manifold', name:'Fusion Manifold', desc:'+15 /s', baseCost: 2000, cpsGain: 15 },
+        ],
+      },
+      {
+        id: 'dark', name: 'Dark Matter', unlockRPS: 25,
+        theme: { accent:'#7b5cff', accent2:'#c77dff', bg:'#0b0714', panel:'#110a22' },
+        clickYield: 4,
+        upgrades: [
+          { id:'sink', name:'Gravity Sink', desc:'+40 /s', baseCost: 9000, cpsGain: 40 },
+          { id:'collider', name:'Mini Collider', desc:'+120 /s', baseCost: 25000, cpsGain: 120 },
+        ],
+      },
+      {
+        id: 'flux', name: 'Quantum Flux', unlockRPS: 120,
+        theme: { accent:'#00ffa3', accent2:'#39ff14', bg:'#03140f', panel:'#082019' },
+        clickYield: 8,
+        upgrades: [
+          { id:'weaver', name:'Reality Weaver', desc:'+350 /s', baseCost: 120000, cpsGain: 350 },
+          { id:'tachyon', name:'Tachyon Lattice', desc:'+1200 /s', baseCost: 480000, cpsGain: 1200 },
+        ],
+      },
+    ];
+
+    // Cost scaling
+    const COST_GROWTH = 1.6; // per purchase
+
+    // -------------------- State --------------------
+    const st = {
+      tierIndex: 0,
+      score: 0,
+      rps: 0, // resources per second
+      best: 0,
+      taps: 0,
+      owned: {}, // key: upgradeKey => count
+      costs: {}, // key: upgradeKey => currentCost
+      lastTick: performance.now()
+    };
+
+    // -------------------- DOM --------------------
+    const $ = id => document.getElementById(id);
+    const el = {
+      score: $('score'), rps: $('rps'), best: $('best'), taps: $('taps'),
+      tap: $('tap'), save: $('save'), load: $('load'), reset: $('reset'), year: $('year'),
+      resName: $('resName'), scoreLabel: $('scoreLabel'), coreTitle: $('coreTitle'), subtitle: $('subtitle'),
+      upgrades: $('upgrades'), tiers: $('tiers')
+    };
+
+    // -------------------- Utils --------------------
+    const nf = new Intl.NumberFormat('en', { notation:'compact', maximumFractionDigits:1 });
+    const fmt = n => (n < 1000 ? (Number.isInteger(n) ? n : n.toFixed(1)) : nf.format(n));
+
+    function pulse(x,y){
+      const p = document.createElement('span'); p.className='pulse'; p.style.left = x+'px'; p.style.top = y+'px';
+      document.body.appendChild(p); setTimeout(()=>p.remove(), 650);
+    }
+
+    function setTheme(theme){
+      const r = document.documentElement.style;
+      r.setProperty('--accent', theme.accent);
+      r.setProperty('--accent2', theme.accent2);
+      r.setProperty('--bg', theme.bg);
+      r.setProperty('--panel', theme.panel);
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', theme.accent);
+    }
+
+    // -------------------- Rendering --------------------
+    function currentTier(){ return TIERS[st.tierIndex]; }
+
+    function renderStats(){
+      el.score.textContent = fmt(st.score);
+      el.rps.textContent = fmt(st.rps);
+      el.best.textContent = fmt(st.best);
+      el.taps.textContent = fmt(st.taps);
+    }
+
+    function renderTierStrip(){
+      el.tiers.innerHTML = '';
+      TIERS.forEach((t, i) => {
+        const tag = document.createElement('div');
+        tag.className = 'tier' + (i > st.tierIndex ? ' locked' : '');
+        tag.textContent = `${t.name} ${i>st.tierIndex?`(RPS ${t.unlockRPS})`:''}`;
+        el.tiers.appendChild(tag);
+      });
+    }
+
+    function renderIdentity(){
+      const t = currentTier();
+      el.resName.textContent = t.name;
+      el.scoreLabel.textContent = t.name;
+      el.coreTitle.textContent = `${t.name} Core`;
+      el.subtitle.innerHTML = `Generate <strong>${t.name}</strong>. Unlock tiers via per‑second output.`;
+      setTheme(t.theme);
+    }
+
+    function upgradeKey(tierId, upId){ return `${tierId}:${upId}`; }
+
+    function ensureCosts(){
+      const t = currentTier();
+      t.upgrades.forEach(u => {
+        const key = upgradeKey(t.id, u.id);
+        if (!(key in st.costs)) st.costs[key] = u.baseCost;
+        if (!(key in st.owned)) st.owned[key] = 0;
+      });
+    }
+
+    function renderShop(){
+      ensureCosts();
+      const t = currentTier();
+      el.upgrades.innerHTML = '';
+      t.upgrades.forEach(u => {
+        const key = upgradeKey(t.id, u.id);
+        const row = document.createElement('div');
+        row.className = 'upgrade';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:800">${u.name} ${st.owned[key] ? '• x'+st.owned[key] : ''}</div>
+            <div class="muted">${u.desc}</div>
+          </div>
+          <div class="row">
+            <div class="muted" style="font-weight:800">${fmt(st.costs[key])}</div>
+            <button class="btn buy">Buy</button>
+          </div>
+        `;
+        row.querySelector('.buy').addEventListener('click', () => buyUpgrade(key, u));
+        el.upgrades.appendChild(row);
+      });
+    }
+
+    function renderAll(){
+      renderIdentity();
+      renderStats();
+      renderShop();
+      renderTierStrip();
+    }
+
+    // -------------------- Core Mechanics --------------------
+    function recalcRPS(){
+      // Sum cps from all owned upgrades across *all* tiers
+      let total = 0;
+      TIERS.forEach(t => {
+        t.upgrades.forEach(u => {
+          const key = upgradeKey(t.id, u.id);
+          const owned = st.owned[key] || 0;
+          if (owned) total += owned * u.cpsGain;
+        });
+      });
+      st.rps = total;
+    }
+
+    function buyUpgrade(key, u){
+      const cost = st.costs[key] ?? u.baseCost;
+      if (st.score >= cost){
+        st.score -= cost;
+        st.owned[key] = (st.owned[key]||0) + 1;
+        st.costs[key] = Math.ceil(cost * COST_GROWTH);
+        recalcRPS();
+        maybeUnlockTiers();
+        renderAll();
+      }
+    }
+
+    function maybeUnlockTiers(){
+      // Advance tier if RPS meets next unlock
+      while (st.tierIndex < TIERS.length - 1){
+        const next = TIERS[st.tierIndex + 1];
+        if (st.rps >= next.unlockRPS){
+          st.tierIndex++;
+        } else break;
+      }
+    }
+
+    // click
+    el.tap.addEventListener('click', (ev) => {
+      const t = currentTier();
+      st.score += t.clickYield;
+      st.taps += 1;
+      if (st.score > st.best) st.best = st.score;
+      renderStats();
+      pulse(ev.clientX, ev.clientY);
+      if (window.navigator?.vibrate) navigator.vibrate(8);
+    });
+
+    // loop
+    function tick(ts){
+      const dt = (ts - st.lastTick) / 1000; st.lastTick = ts;
+      if (st.rps > 0){ st.score += st.rps * dt; if (st.score > st.best) st.best = st.score; renderStats(); }
+      requestAnimationFrame(tick);
+    }
+
+    // -------------------- Save/Load/Reset --------------------
+    function save(){ localStorage.setItem(SKEY, JSON.stringify(st)); }
+    function load(){ try{ const d = JSON.parse(localStorage.getItem(SKEY)||'null'); if(d && typeof d==='object'){ Object.assign(st, d); } }catch{}; recalcRPS(); maybeUnlockTiers(); renderAll(); }
+    function hardReset(){ localStorage.removeItem(SKEY); location.reload(); }
+
+    el.save.addEventListener('click', ()=>{ save(); el.save.textContent='Saved ✔'; setTimeout(()=>el.save.textContent='Save', 900); });
+    el.load.addEventListener('click', ()=>{ load(); el.load.textContent='Loaded ✔'; setTimeout(()=>el.load.textContent='Load', 900); });
+    el.reset.addEventListener('click', ()=>{ if (confirm('This will clear your save. Continue?')) hardReset(); });
+
+    // -------------------- Init --------------------
+    el.year.textContent = new Date().getFullYear();
+    recalcRPS();
+    renderAll();
+    load();
+    st.lastTick = performance.now();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
